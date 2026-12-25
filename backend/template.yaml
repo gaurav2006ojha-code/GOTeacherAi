@@ -1,0 +1,146 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: GoTeacherAI lesson API backed by Azure AI Foundry and Amazon Polly
+
+Parameters:
+  AzureFoundryProjectEndpoint:
+    Type: String
+    Description: HTTPS Azure AI Foundry project endpoint
+  AzureFoundryAgentName:
+    Type: String
+    Description: Name of the Azure AI Foundry agent
+  AzureFoundryIdentitySecretArn:
+    Type: String
+    Description: ARN of a Secrets Manager secret containing Entra service principal credentials
+  CognitoUserPoolId:
+    Type: String
+    Default: ap-southeast-2_LJ49Q9V6B
+    Description: Cognito user pool ID used to authorize lesson requests
+
+Resources:
+  LessonApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Auth:
+        Authorizers:
+          CognitoAuthorizer:
+            UserPoolArn: !Sub "arn:${AWS::Partition}:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${CognitoUserPoolId}"
+            Identity:
+              Header: Authorization
+      Cors:
+        AllowMethods: "'OPTIONS,GET,POST,PUT'"
+        AllowHeaders: "'Content-Type,Authorization'"
+        AllowOrigin: "'*'"
+      MethodSettings:
+        - ResourcePath: "/*"
+          HttpMethod: "*"
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 2
+
+  LessonFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: src/handler.handler
+      Runtime: nodejs24.x
+      Timeout: 60
+      MemorySize: 512
+      Environment:
+        Variables:
+          AZURE_AI_FOUNDRY_PROJECT_ENDPOINT: !Ref AzureFoundryProjectEndpoint
+          AZURE_AI_FOUNDRY_AGENT_NAME: !Ref AzureFoundryAgentName
+          AZURE_AI_FOUNDRY_SECRET_ARN: !Ref AzureFoundryIdentitySecretArn
+          USER_CLASSES_TABLE: !Ref UserClassesTable
+      Policies:
+        - Statement:
+            - Sid: ReadAzureFoundryIdentity
+              Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Ref AzureFoundryIdentitySecretArn
+            - Sid: SynthesizeLessonSpeech
+              Effect: Allow
+              Action:
+                - polly:SynthesizeSpeech
+              Resource: "*"
+            - Sid: ManageOwnClassRecords
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:Query
+                - dynamodb:UpdateItem
+              Resource: !GetAtt UserClassesTable.Arn
+      Events:
+        CreateLesson:
+          Type: Api
+          Properties:
+            RestApiId: !Ref LessonApi
+            Path: /lesson
+            Method: POST
+            Auth:
+              Authorizer: CognitoAuthorizer
+        ListClasses:
+          Type: Api
+          Properties:
+            RestApiId: !Ref LessonApi
+            Path: /classes
+            Method: GET
+            Auth:
+              Authorizer: CognitoAuthorizer
+        GetClass:
+          Type: Api
+          Properties:
+            RestApiId: !Ref LessonApi
+            Path: /classes/{classId}
+            Method: GET
+            Auth:
+              Authorizer: CognitoAuthorizer
+        SaveClass:
+          Type: Api
+          Properties:
+            RestApiId: !Ref LessonApi
+            Path: /classes/{classId}
+            Method: PUT
+            Auth:
+              Authorizer: CognitoAuthorizer
+        AddClassTurn:
+          Type: Api
+          Properties:
+            RestApiId: !Ref LessonApi
+            Path: /classes/{classId}/turns
+            Method: POST
+            Auth:
+              Authorizer: CognitoAuthorizer
+        NarrateSavedClass:
+          Type: Api
+          Properties:
+            RestApiId: !Ref LessonApi
+            Path: /classes/{classId}/narration
+            Method: POST
+            Auth:
+              Authorizer: CognitoAuthorizer
+
+  UserClassesTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: recordKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+        - AttributeName: recordKey
+          KeyType: RANGE
+
+Outputs:
+  LessonApiUrl:
+    Description: API Gateway endpoint; set this as apiUrl in web/config.js
+    Value: !Sub "https://${LessonApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/prod"

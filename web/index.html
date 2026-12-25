@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>GoTeacherAI | Your live learning board</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="GoTeacherAI home">
+          <span class="brand-mark" aria-hidden="true">G</span>
+          <span>GoTeacher<span class="brand-accent">AI</span></span>
+        </a>
+        <span class="topbar-note">Your personal live classroom</span>
+        <div class="auth-controls">
+          <span class="auth-user" id="auth-user" hidden></span>
+          <button class="auth-button" id="sign-in-button" type="button">Sign in</button>
+          <button class="auth-button" id="sign-out-button" type="button" hidden>Sign out</button>
+        </div>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">LEARN ANYTHING, STEP BY STEP</p>
+        <h1 id="page-title">What would you like to learn?</h1>
+        <p class="intro-copy">Ask about any subject. Your teacher will build the board step by step and teach the lesson aloud.</p>
+      </section>
+
+      <p class="auth-message" id="auth-message" role="status" aria-live="polite">
+        Sign in to start your lesson.
+      </p>
+
+      <form class="question-form" id="lesson-form" hidden>
+        <label class="sr-only" for="topic">Topic or question</label>
+        <textarea id="topic" name="topic" rows="2" maxlength="500" required
+          placeholder="Ask or say anything you want to learn…"></textarea>
+        <div class="voice-prompt-row">
+          <span id="topic-voice-status" aria-live="polite">Type a question or tap the mic to speak.</span>
+          <button class="mic-button" id="topic-voice-button" type="button">🎙 Speak</button>
+        </div>
+        <div class="form-footer">
+          <label class="language-picker" for="language">
+            <span>Teach in</span>
+            <select id="language" name="language">
+              <option value="hinglish" selected>Hinglish</option>
+              <option value="hi-IN">Hindi</option>
+              <option value="en-IN">Indian English</option>
+              <option value="en-US">English</option>
+            </select>
+          </label>
+          <button class="primary-button" id="start-button" type="submit">
+            <span>Start lesson</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </form>
+
+      <p class="status-message" id="status-message" role="status" aria-live="polite"></p>
+
+      <section class="saved-classes-panel" id="saved-classes-panel" aria-labelledby="saved-classes-title" hidden>
+        <div class="saved-classes-heading">
+          <div>
+            <p class="eyebrow">YOUR ACCOUNT</p>
+            <h2 id="saved-classes-title">Saved classes</h2>
+          </div>
+          <span id="saved-classes-status" aria-live="polite"></span>
+        </div>
+        <div class="saved-classes-list" id="saved-classes-list"></div>
+      </section>
+
+      <section class="classroom" id="classroom" aria-label="Live lesson" hidden>
+        <div class="classroom-heading">
+          <div>
+            <p class="eyebrow">YOUR LIVE LESSON</p>
+            <h2 id="lesson-title"></h2>
+          </div>
+          <div class="classroom-tools">
+            <button class="class-control pdf-button" id="export-pdf-button" type="button">Print / Save PDF</button>
+            <span class="live-indicator"><span aria-hidden="true"></span><span id="lesson-state">Teacher ready</span></span>
+          </div>
+        </div>
+        <div class="lesson-toolbar">
+          <div class="lesson-progress">
+            <span id="lesson-progress">Step 1 of 6</span>
+            <div class="progress-track" aria-hidden="true"><span id="progress-fill"></span></div>
+          </div>
+          <div class="lesson-actions">
+            <button class="class-control" id="previous-step-button" type="button" disabled>Previous</button>
+            <button class="class-control" id="next-step-button" type="button">Next</button>
+            <button class="primary-button class-start-button" id="start-class-button" type="button">▶ Start class &amp; listen</button>
+            <button class="class-control" id="pause-class-button" type="button" hidden>Pause</button>
+          </div>
+        </div>
+        <article class="lesson-stage" aria-live="polite">
+          <div class="step-heading">
+            <span class="step-number" id="step-number">1</span>
+            <h3 id="step-heading"></h3>
+          </div>
+          <section class="whiteboard" aria-label="Whiteboard notes">
+            <div class="whiteboard-top">
+              <span><span class="marker-dot" aria-hidden="true"></span> WHITEBOARD</span>
+              <span class="board-caption">STEP-BY-STEP BOARD</span>
+            </div>
+            <pre class="board-note" id="board-text"></pre>
+          </section>
+          <p class="step-explanation" id="step-explanation"></p>
+        </article>
+        <section class="doubt-panel" aria-labelledby="doubt-title">
+          <div class="doubt-intro">
+            <h3 id="doubt-title">Have a doubt?</h3>
+            <p>Ask by typing or voice. Your teacher will clarify this step, then return to the lesson.</p>
+          </div>
+          <form id="doubt-form" class="doubt-form">
+            <label class="sr-only" for="doubt-input">Your question about this lesson</label>
+            <textarea id="doubt-input" name="doubt" rows="2" maxlength="500"
+              placeholder="Ask about the step on the board…"></textarea>
+            <div class="doubt-actions">
+              <span id="doubt-voice-status" aria-live="polite">Mic starts only when you tap it.</span>
+              <div>
+                <button class="mic-button" id="doubt-voice-button" type="button">🎙 Speak doubt</button>
+                <button class="primary-button" id="doubt-submit-button" type="submit">Ask teacher</button>
+              </div>
+            </div>
+          </form>
+        </section>
+        <section class="doubt-panel check-panel" id="check-panel" aria-labelledby="check-title" hidden>
+          <div class="doubt-intro">
+            <h3 id="check-title">Your turn to answer</h3>
+            <p id="check-question"></p>
+          </div>
+          <form id="check-form" class="doubt-form">
+            <label class="sr-only" for="check-input">Your answer</label>
+            <textarea id="check-input" name="answer" rows="2" maxlength="500"
+              placeholder="Write or speak your answer…"></textarea>
+            <div class="doubt-actions">
+              <span id="check-voice-status" aria-live="polite">Your teacher is waiting for your answer.</span>
+              <div>
+                <button class="mic-button" id="check-voice-button" type="button">🎙 Answer by voice</button>
+                <button class="primary-button" id="check-submit-button" type="submit">Check answer</button>
+              </div>
+            </div>
+          </form>
+        </section>
+        <section class="conversation-panel" id="conversation-panel" aria-labelledby="conversation-title" hidden>
+          <div class="doubt-intro">
+            <h3 id="conversation-title">Class conversation</h3>
+            <p>Your questions, doubts, and teacher replies are saved with these notes.</p>
+          </div>
+          <div class="conversation-list" id="conversation-list"></div>
+        </section>
+        <section class="print-notes" id="print-notes" hidden></section>
+      </section>
+
+      <footer class="privacy-note">
+        With cloud history enabled, classes and text conversation are saved to your GoTeacherAI account. Mic listens only after you tap it; speech recognition may use your browser's speech service. Do not enter personal or sensitive information.
+      </footer>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

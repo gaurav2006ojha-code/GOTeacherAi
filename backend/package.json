@@ -1,0 +1,17 @@
+{
+  "name": "goteacherai-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.800.0",
+    "@aws-sdk/client-polly": "^3.800.0",
+    "@aws-sdk/client-secrets-manager": "^3.800.0",
+    "@aws-sdk/lib-dynamodb": "^3.800.0",
+    "@azure/ai-projects": "^2.6.0",
+    "@azure/identity": "^4.10.0"
+  }
+}
